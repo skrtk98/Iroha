@@ -55,5 +55,42 @@ tasks.test {
     inputs.file(languageModelFile)
     // 言語モデルの重みを試すとき用 (-Diroha.lmWeight=…)
     providers.systemProperty("iroha.lmWeight").orNull?.let { systemProperty("iroha.lmWeight", it) }
+    // 並べ替えモデルを試すとき用 (-Diroha.reranker=…)
+    for (name in listOf("iroha.reranker", "iroha.rerankerScale", "iroha.rerankBeam")) {
+        providers.systemProperty(name).orNull?.let { systemProperty(name, it) }
+    }
     maxHeapSize = "1g"
+}
+
+// 並べ替えモデルの学習データ用に、コーパスの句に読みを付ける (試作)
+tasks.register<JavaExec>("annotateReadings") {
+    description = "Annotates corpus clauses with readings from the mozc dictionary."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.skrtk98.iroha.engine.tools.AnnotateReadingsKt")
+    maxHeapSize = "8g"
+    val mozc = mozcCacheDir
+    val maxCost = dictionaryMaxCost
+    val output = providers.gradleProperty("iroha.readingsOutput")
+    val corpus = providers.gradleProperty("iroha.corpus").map { it.split(',') }.orElse(emptyList())
+    argumentProviders.add(CommandLineArgumentProvider { listOf(mozc, maxCost.get(), output.get()) + corpus.get() })
+}
+
+// 読み付きの句から並べ替えモデルを学習する (試作)
+tasks.register<JavaExec>("trainReranker") {
+    description = "Trains the experimental reranker from annotated clauses."
+    dependsOn(buildDictionary)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.skrtk98.iroha.engine.tools.TrainRerankerKt")
+    maxHeapSize = "24g"
+    val dictionary = dictionaryFile.get().asFile.absolutePath
+    val model = languageModelFile.asFile.absolutePath
+    val readings = providers.gradleProperty("iroha.readings")
+    val output = providers.gradleProperty("iroha.rerankerOutput")
+    val epochs = providers.gradleProperty("iroha.epochs").orElse("5")
+    val features = providers.gradleProperty("iroha.rerankFeatures").orElse("1")
+    // mozc の評価データと同じ読みの句は学習に使わない
+    val mozc = mozcCacheDir
+    argumentProviders.add(
+        CommandLineArgumentProvider { listOf(dictionary, model, readings.get(), output.get(), epochs.get(), features.get(), mozc) },
+    )
 }
