@@ -5,6 +5,7 @@ import io.github.skrtk98.iroha.engine.dict.PosClass
 import io.github.skrtk98.iroha.engine.dict.SystemDictionary
 import io.github.skrtk98.iroha.engine.dict.WordEntry
 import io.github.skrtk98.iroha.engine.lm.LanguageModel
+import io.github.skrtk98.iroha.engine.rerank.Reranker
 import io.github.skrtk98.iroha.engine.text.Kana
 
 /**
@@ -20,8 +21,13 @@ class Converter(
     private val languageModel: LanguageModel? = null,
     /** 言語モデルの -ln 確率を辞書のコストに直す倍率。 */
     private val languageModelWeight: Float = LANGUAGE_MODEL_WEIGHT,
+    /** 上位の文を選び直すモデル (試作)。 */
+    private val reranker: Reranker? = null,
+    /** [reranker] で選び直す上位の文の数。 */
+    private val rerankBeam: Int = 3,
 ) {
     init {
+        require(rerankBeam >= 1) { "invalid rerank beam $rerankBeam" }
         // 言語モデルのコストが 0 以上であることを前提に、負けの決まった経路を打ち切る
         require(languageModelWeight >= 0f && languageModelWeight.isFinite()) { "invalid language model weight $languageModelWeight" }
     }
@@ -117,7 +123,7 @@ class Converter(
      */
     fun convert(reading: String, leftRid: Int = BOS_EOS): List<Segment> {
         if (reading.isEmpty()) return emptyList()
-        val path = bestPath(reading, 0, reading.length, leftRid, BOS_EOS)
+        val path = if (reranker != null) rerankedPath(reading, leftRid) else bestPath(reading, 0, reading.length, leftRid, BOS_EOS)
         return applyCollocations(reading, splitSegments(reading, path), leftRid).map(::preferKanjiNumber)
     }
 
@@ -404,7 +410,57 @@ class Converter(
             get() = node.word.surface.let { if (it.length >= 2) it[it.length - 2] else prev?.node?.word?.surface?.lastOrNull() }
     }
 
+    /** 変換の上位の文 (試作の並べ替え用)。[cost] は辞書・連接・言語モデルのコストの和。 */
+    class Sentence(val words: List<WordEntry>, val cost: Int)
+
+    /**
+     * [reading] 全体の変換結果を、コストの低い順に表記の違うものを最大 [n] 個返す。
+     * 各語で上位 [n] 本の経路を残す近似なので、真の上位 n 個とは限らない。
+     */
+    fun nBest(reading: String, n: Int): List<Sentence> {
+        require(n >= 1) { "invalid n $n" }
+        if (reading.isEmpty()) return emptyList()
+        val result = LinkedHashMap<String, Sentence>()
+        for ((last, total) in paths(reading, 0, reading.length, BOS_EOS, BOS_EOS, beam = n)) {
+            val words = ArrayList<WordEntry>()
+            var cur: PathEnd? = last
+            while (cur != null) {
+                words.add(cur.node.word)
+                cur = cur.prev
+            }
+            words.reverse()
+            result.putIfAbsent(words.joinToString("") { it.surface }, Sentence(words, total))
+            if (result.size >= n) break
+        }
+        return result.values.toList()
+    }
+
+    private fun rerankedPath(reading: String, leftRid: Int): List<Node> {
+        val model = reranker!!
+        val best = paths(reading, 0, reading.length, leftRid, BOS_EOS, beam = rerankBeam)
+            .distinctBy { (p, _) -> generateSequence(p) { it.prev }.toList().asReversed().joinToString("") { it.node.word.surface } }
+            .take(rerankBeam)
+            .minByOrNull { (p, total) -> total + model.cost(generateSequence(p) { it.prev }.map { it.node.word.surface }.toList().asReversed()) }
+            ?.first
+        return generateSequence(best) { it.prev }.map { it.node }.toList().asReversed()
+    }
+
     private fun bestPath(reading: String, start: Int, end: Int, leftRid: Int, rightLid: Int): List<Node> {
+        val path = ArrayList<Node>()
+        var cur = paths(reading, start, end, leftRid, rightLid, beam = 1).firstOrNull()?.first
+        while (cur != null) {
+            path.add(cur.node)
+            cur = cur.prev
+        }
+        path.reverse()
+        return path
+    }
+
+    /**
+     * ビタビで、範囲の末尾まで届いた経路の終わりを、末尾の連接を含むコストの低い順に返す。
+     * [beam] が 1 なら各語で最良の経路だけ (1 文字の助詞などは文脈の違うものも) を、2 以上なら上位 [beam] 本を残す。
+     */
+    private fun paths(reading: String, start: Int, end: Int, leftRid: Int, rightLid: Int, beam: Int): List<Pair<PathEnd, Int>> {
         val nodesAt = buildLattice(reading, start, end)
         val scorer = sequenceScorer()
         val endingAt = Array(end - start + 1) { ArrayList<PathEnd>() }
@@ -420,13 +476,9 @@ class Converter(
                 }
                 // 次の語の言語モデルのコストは、この語が 1 文字ならその前の文字にもよる (字を|書く と 地を|書く)。
                 // 1 文字の助詞などでは、前の文字の違う経路を CONTEXT_PATHS 本まで残す。全ての 1 文字の語に広げると遅すぎる。
-                val limit = if (scorer != null && node.word.surface.length == 1 &&
+                val byContext = beam == 1 && scorer != null && node.word.surface.length == 1 &&
                     dictionary.posClass(node.word.lid) == PosClass.Functional
-                ) {
-                    CONTEXT_PATHS
-                } else {
-                    1
-                }
+                val limit = if (byContext) CONTEXT_PATHS else beam
                 kept.clear()
                 for (p in endingAt[pos - start]) {
                     val base = p.total + dictionary.connectionCost(p.node.word.rid, node.word.lid) + node.word.cost
@@ -435,10 +487,10 @@ class Converter(
                     val t = base + (scorer?.cost(p.beforeLast, p.node.word.surface.lastOrNull(), node) ?: 0)
                     // 言語モデルは全角英数字を半角として引くので、文脈もそろえて比べる
                     val context = p.node.word.surface.lastOrNull()?.let(LanguageModel::normalize)
-                    val same = if (limit == 1) {
-                        kept.firstOrNull()
-                    } else {
-                        kept.firstOrNull { it.prev?.node?.word?.surface?.lastOrNull()?.let(LanguageModel::normalize) == context }
+                    val same = when {
+                        byContext -> kept.firstOrNull { it.prev?.node?.word?.surface?.lastOrNull()?.let(LanguageModel::normalize) == context }
+                        limit == 1 -> kept.firstOrNull()
+                        else -> null
                     }
                     if (same != null) {
                         if (t >= same.total) continue
@@ -452,27 +504,14 @@ class Converter(
                 }
                 // 次の語の言語モデルで逆転しうる差の経路だけを残す
                 for (path in kept) {
-                    if (path.total - kept[0].total < CONTEXT_MARGIN) endingAt[node.end - start].add(path)
+                    if (!byContext || path.total - kept[0].total < CONTEXT_MARGIN) endingAt[node.end - start].add(path)
                 }
             }
         }
-        var bestLast: PathEnd? = null
-        var bestTotal = Int.MAX_VALUE
-        for (p in endingAt[end - start]) {
-            val t = p.total + dictionary.connectionCost(p.node.word.rid, rightLid) + dictionary.suffixPenalty(p.node.word.rid)
-            if (t < bestTotal) {
-                bestTotal = t
-                bestLast = p
-            }
-        }
-        val path = ArrayList<Node>()
-        var cur = bestLast
-        while (cur != null) {
-            path.add(cur.node)
-            cur = cur.prev
-        }
-        path.reverse()
-        return path
+        val ends = endingAt[end - start]
+            .map { p -> p to p.total + dictionary.connectionCost(p.node.word.rid, rightLid) + dictionary.suffixPenalty(p.node.word.rid) }
+        // 1 本だけ要るときは並べ替えずに最小を選ぶ
+        return if (beam == 1) listOfNotNull(ends.minByOrNull { it.second }) else ends.sortedBy { it.second }
     }
 
     /** [start]..[end] の各位置から始まり、[end] を越えない語のノード。 */

@@ -18,7 +18,7 @@ class MsImeEvaluationTest {
         assumeTrue(dictionary != null && dir != null && dir.isDirectory)
         // 重みを試すときは -Diroha.lmWeight=… を付けて実行する (品質回帰テストと同じ)
         val weight = System.getProperty("iroha.lmWeight")?.toFloatOrNull() ?: Converter.LANGUAGE_MODEL_WEIGHT
-        val converter = Converter(dictionary!!, languageModel = TestDictionary.languageModel, languageModelWeight = weight)
+        val converter = Converter(dictionary!!, languageModel = TestDictionary.languageModel, languageModelWeight = weight, reranker = TestDictionary.reranker, rerankBeam = TestDictionary.rerankBeam)
         val pairs = listOf("news1", "news2").flatMap { name ->
             val readings = lines(File(dir, "$name.read.3000.txt"))
             val references = lines(File(dir, "$name.ref.3000.txt"))

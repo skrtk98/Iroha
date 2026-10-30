@@ -22,7 +22,7 @@ class EvaluationSetTest {
         check(dictionary != null) { "dictionary is not built" }
         check(dir!!.isDirectory) { "iroha.evalDir is not a directory: $dir" }
         val weight = System.getProperty("iroha.lmWeight")?.toFloatOrNull() ?: Converter.LANGUAGE_MODEL_WEIGHT
-        val converter = Converter(dictionary, languageModel = TestDictionary.languageModel, languageModelWeight = weight)
+        val converter = Converter(dictionary, languageModel = TestDictionary.languageModel, languageModelWeight = weight, reranker = TestDictionary.reranker, rerankBeam = TestDictionary.rerankBeam)
         println("eval: language model ${if (TestDictionary.languageModel == null) "off" else "weight $weight"}")
         val files = dir.listFiles { f -> f.name.endsWith(".tsv") }!!.sortedBy { it.name }
         check(files.isNotEmpty()) { "no .tsv in $dir" }

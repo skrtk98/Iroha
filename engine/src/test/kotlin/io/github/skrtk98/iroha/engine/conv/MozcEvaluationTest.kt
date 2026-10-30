@@ -21,6 +21,8 @@ class MozcEvaluationTest {
             Converter(
                 SystemDictionary(file.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.length())),
                 languageModel = TestDictionary.languageModel,
+                reranker = TestDictionary.reranker,
+                rerankBeam = TestDictionary.rerankBeam,
             )
         }
         var total = 0
