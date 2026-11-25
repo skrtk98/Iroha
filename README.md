@@ -39,5 +39,5 @@ JDK 17 が必要です。初回のビルドで mozc の辞書を取得して変�
 
 [Apache License 2.0](LICENSE)
 
-同梱する第三者のライセンス（mozc とその辞書、Material Symbols）は `app/src/main/assets/licenses/` にあり、
+同梱する第三者のライセンス（mozc とその辞書、ikari-ime の IT の語彙、Material Symbols）は `app/src/main/assets/licenses/` にあり、
 アプリの設定画面からも確認できます。

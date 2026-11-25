@@ -21,12 +21,19 @@ class SpecialTableTest {
     }
 
     @Test
-    fun theShippedTableParses() {
+    fun theShippedTablesParse() {
         // engine の作業ディレクトリから見た、同梱する表
-        val lines = File("data/special.tsv").readLines()
-        val entries = SpecialTable.parse(lines, nounId = 1, symbolId = 2)
+        val entries = listOf("data/special.tsv", "data/special-it.tsv").flatMap { SpecialTable.parse(File(it).readLines(), nounId = 1, symbolId = 2) }
         // 読みはひらがなと長音符だけ（入力の読みと一致させるため）
         val bad = entries.map { it.reading.drop(1) }.filterNot { r -> r.all { it in 'ぁ'..'ゖ' || it == 'ー' || it == 'ゔ' } }
         assertEquals(emptyList<String>(), bad)
+        // 表をまたいで同じ組を重ねない
+        assertEquals(emptyList<Pair<String, String>>(), entries.groupBy { it.reading to it.surface }.filterValues { it.size > 1 }.keys.toList())
+    }
+
+    @Test
+    fun laterTablesStartAfterEarlierOnes() {
+        val entries = SpecialTable.parse(listOf("ぱいそん\tPython"), nounId = 1, symbolId = 2, firstCost = 5)
+        assertEquals(5, entries.single().cost)
     }
 }
