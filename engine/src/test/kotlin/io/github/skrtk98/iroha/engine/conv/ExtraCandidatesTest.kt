@@ -41,6 +41,24 @@ class ExtraCandidatesTest {
     }
 
     @Test
+    fun itWordsFollowTheKatakanaWord() {
+        // special-it.tsv の語も同じ位置に出る。カタカナの語と読みが同じでも、先頭はカタカナのまま
+        assertEquals(listOf("パール", "Perl"), candidates("ぱーる").take(2))
+        assertEquals("Kubernetes", candidates("くーばねてぃす")[1])
+        assertEquals("PostgreSQL", converter.suggest("ぽすとぐれすきゅーえる").map { it.surface }.take(3).single { it == "PostgreSQL" })
+        assertEquals("Laravel", candidates("ららべる")[1])
+    }
+
+    @Test
+    fun japaneseSegmentsStaySeparateDespiteASpecialWord() {
+        // せんとり には Sentry があるが、千｜鳥 のように漢字に分かれたら日本語として文節を残す
+        val segments = converter.convert("せんとり")
+        assertTrue(segments.toString(), segments.size >= 2)
+        // 予測の候補には英字の語が出る
+        assertTrue(converter.suggest("せんとり").take(4).any { it.surface == "Sentry" })
+    }
+
+    @Test
     fun specialWordsSurviveSegmentation() {
         // 文節に分かれやすい長い語も、変換すると 1 つの文節になり、候補から選べる
         for ((reading, word) in listOf("たいぷすくりぷと" to "TypeScript", "おーぷんえーあい" to "OpenAI")) {

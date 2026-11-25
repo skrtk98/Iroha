@@ -131,14 +131,20 @@ class Converter(
     /**
      * 英字の固有名詞 ([ExtraKind.Special]) が読み全体に一致するのに文節が分かれたら、1 つの文節にまとめる。
      * 候補は文節ごとに求めるので、分かれたままでは読み全体の語を選べない (たいぷ｜すくりぷと → TypeScript)。
+     * 文節の先頭の候補がどれもカタカナか英数字のときだけまとめる。漢字やひらがなに分かれたなら日本語として打った見込みが高く、
+     * まとめると文節ごとに選べなくなる (せんとり → 千｜鳥 を Sentry のためにまとめると「栓取り」を選べない)。
+     * まとめなくても、予測の候補には英字の語が出る。
      */
     private fun joinSpecialWord(reading: String, segments: List<Segment>): List<Segment> {
         if (segments.size < 2) return segments
         if (dictionary.extras(ExtraKind.Special, reading).none { word -> word.surface.any(Char::isLetterOrDigit) }) return segments
         val tops = segments.map { it.candidates.first() }
+        if (!tops.all { top -> top.surface.all(::isLoanwordChar) }) return segments
         val joined = Candidate(tops.joinToString("") { it.surface }, reading, tops.sumOf { it.cost }, tops.first().lid, tops.last().rid)
         return listOf(Segment(reading, listOf(joined)))
     }
+
+    private fun isLoanwordChar(c: Char) = c in 'ァ'..'ヺ' || c == 'ー' || c.isLetterOrDigit() && c.code < 0x80
 
     /**
      * mozc と同じく、かなで打った数は漢数字を先に出す (いちおく → 一億、にせんえんさつ → 二千円札)。
