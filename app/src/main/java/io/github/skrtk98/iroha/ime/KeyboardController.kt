@@ -119,6 +119,8 @@ class KeyboardController(
     }
 
     fun onStartInput(info: EditorInfo?, restarting: Boolean) {
+        // 画面の回転などで、終了の通知なしに始め直されることがある。その前に切り替えた日英を先に覚えておく
+        rememberLanguage()
         // restarting でも別の欄に移っていることがある（Compose の同一ビュー内のフォーカス移動など）ので必ず捨てる
         resetComposition()
         // 学習の設定は IME を開いたまま変えられるので、次の入力欄から反映する
