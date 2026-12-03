@@ -252,7 +252,7 @@ fun SettingsScreen(
                 "記号を全角にする",
                 state.fullWidthSymbols,
                 onFullWidthSymbolsChange,
-                supporting = "日本語から数字・記号に切り替えて打つ記号を「：」「（」のように全角にします。数字の直後の . : / などは半角のままです",
+                supporting = "日本語から数字・記号に切り替えて打つ記号を「：」「（」のように全角にします。空白も全角になります。数字の直後の . : / などは半角のままです",
             )
 
             SectionTitle("変換")
