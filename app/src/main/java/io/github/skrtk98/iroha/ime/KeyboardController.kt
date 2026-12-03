@@ -61,6 +61,9 @@ class KeyboardController(
     /** 数字・パスワードの欄。日本語の面でも変換を使わず、打った文字をそのまま入れる。 */
     private var directInput = false
 
+    /** 今の欄は種類から日英を決められないか。そうなら、閉じたときの日英を次の同じような欄の始まりに使う。 */
+    private var remembersLanguage = false
+
     /** 今の入力欄。アプリが同じ欄を始め直したか (restartInput) を見分ける。 */
     private var field: FieldKey? = null
 
@@ -123,7 +126,10 @@ class KeyboardController(
         val inputType = info?.inputType ?: 0
         textSelected = info != null && info.initialSelStart != info.initialSelEnd
         val isNumeric = InputFields.isNumeric(inputType)
-        val textFace = Faces.text(settings.defaultLayout, alphabet = InputFields.startsInAlphabet(inputType, info?.imeOptions ?: 0))
+        val alphabetField = InputFields.startsInAlphabet(inputType, info?.imeOptions ?: 0)
+        // メールやパスワードの欄のように種類で決まらなければ、前回閉じたときの日英で始める
+        val textFace = Faces.text(settings.defaultLayout, alphabet = alphabetField || settings.startsInAlphabet)
+        remembersLanguage = !alphabetField && !isNumeric
         // 数値欄は数字の打ちやすいテンキー（フリック）にする
         val face = if (isNumeric) KeyboardFace.FlickNumber else textFace
         // それ以外の欄は、日本語の面に切り替えればローマ字・かなを変換する
@@ -156,6 +162,7 @@ class KeyboardController(
     )
 
     fun onFinishInput() {
+        rememberLanguage()
         resetComposition()
         voice.cancel()
         _state.update { if (it.panel == Panel.Voice) it.copy(panel = Panel.None, voice = VoiceUiState()) else it }
@@ -163,7 +170,15 @@ class KeyboardController(
 
     /** キーボードが隠れたら、高さの調整は保存せずに終える。欄の移動だけなら続ける。 */
     fun onFinishInputView() {
+        rememberLanguage()
         _state.update { it.copy(resizing = false) }
+    }
+
+    private fun rememberLanguage() {
+        if (!remembersLanguage) return
+        val alphabet = Faces.isAlphabet(_state.value.textFace)
+        // 設定の変更は見た目の更新を呼ぶので、変わったときだけ書く
+        if (settings.startsInAlphabet != alphabet) settings.startsInAlphabet = alphabet
     }
 
     /** エディタ側でカーソルが未確定文字列の外へ動いたら、入力を打ち切る。 */
