@@ -71,9 +71,9 @@ object KeyLayouts {
      */
     fun qwertyPunctuation(kana: Boolean, shifted: Boolean): QwertyPunctuation = when {
         kana && shifted -> QwertyPunctuation("～", listOf("（", "）"), listOf("「", "」"))
-        kana -> QwertyPunctuation("ー", listOf("！", "？"), listOf("、", "。"))
+        kana -> QwertyPunctuation("ー", listOf("、", "。"), listOf("！", "？"))
         shifted -> QwertyPunctuation("_", listOf("(", ")"), listOf("'", "\""))
-        else -> QwertyPunctuation("-", listOf("!", "?"), listOf(",", "."))
+        else -> QwertyPunctuation("-", listOf(",", "."), listOf("!", "?"))
     }
 
     /** QWERTY の数字・記号の面。3 段目の左端は 2 ページ目への切り替えキー。 */

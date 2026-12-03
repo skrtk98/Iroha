@@ -6,13 +6,13 @@ import org.junit.Test
 class QwertyPunctuationTest {
     @Test
     fun shiftSwapsJapanesePunctuation() {
-        assertEquals(QwertyPunctuation("ー", listOf("！", "？"), listOf("、", "。")), KeyLayouts.qwertyPunctuation(kana = true, shifted = false))
+        assertEquals(QwertyPunctuation("ー", listOf("、", "。"), listOf("！", "？")), KeyLayouts.qwertyPunctuation(kana = true, shifted = false))
         assertEquals(QwertyPunctuation("～", listOf("（", "）"), listOf("「", "」")), KeyLayouts.qwertyPunctuation(kana = true, shifted = true))
     }
 
     @Test
     fun shiftSwapsAlphabetPunctuation() {
-        assertEquals(QwertyPunctuation("-", listOf("!", "?"), listOf(",", ".")), KeyLayouts.qwertyPunctuation(kana = false, shifted = false))
+        assertEquals(QwertyPunctuation("-", listOf(",", "."), listOf("!", "?")), KeyLayouts.qwertyPunctuation(kana = false, shifted = false))
         assertEquals(QwertyPunctuation("_", listOf("(", ")"), listOf("'", "\"")), KeyLayouts.qwertyPunctuation(kana = false, shifted = true))
     }
 
