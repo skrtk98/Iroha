@@ -17,7 +17,8 @@ object InputFields {
     fun isPassword(inputType: Int): Boolean = isText(inputType) && variationOf(inputType) in PASSWORD_VARIATIONS
 
     /**
-     * 英字の面で始める欄。URL の欄は Chrome のアドレスバーのように検索を兼ねることが多いので、日本語で始める。
+     * 種類から英字で始めると決まる欄。URL の欄は Chrome のアドレスバーのように検索を兼ねることが多いので含めない。
+     * 決まらない欄は、前回キーボードを閉じたときの日英で始める（[io.github.skrtk98.iroha.data.Settings.startsInAlphabet]）。
      * アカウント ID の欄などは、種類を文字のままにして [EditorInfo.IME_FLAG_FORCE_ASCII] で英字を求めることがある。
      */
     fun startsInAlphabet(inputType: Int, imeOptions: Int = 0): Boolean =

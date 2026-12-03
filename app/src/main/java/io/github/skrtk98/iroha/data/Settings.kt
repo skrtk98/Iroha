@@ -56,6 +56,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_FULL_WIDTH_SYMBOLS, true)
         set(value) = prefs.edit().putBoolean(KEY_FULL_WIDTH_SYMBOLS, value).apply()
 
+    /** 種類から日英を決められない欄を英字で始めるか。前回キーボードを閉じたときの日英を覚えておく。 */
+    var startsInAlphabet: Boolean
+        get() = prefs.getBoolean(KEY_STARTS_IN_ALPHABET, false)
+        set(value) = prefs.edit().putBoolean(KEY_STARTS_IN_ALPHABET, value).apply()
+
     var clipboardHistory: Boolean
         get() = prefs.getBoolean(KEY_CLIPBOARD, true)
         set(value) = prefs.edit().putBoolean(KEY_CLIPBOARD, value).apply()
@@ -81,5 +86,6 @@ class Settings(context: Context) {
         private const val KEY_FULL_WIDTH_SPACE = "full_width_space"
         private const val KEY_FULL_WIDTH_SYMBOLS = "full_width_symbols"
         private const val KEY_CLIPBOARD = "clipboard_history"
+        private const val KEY_STARTS_IN_ALPHABET = "starts_in_alphabet"
     }
 }
