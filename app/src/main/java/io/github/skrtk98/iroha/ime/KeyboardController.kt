@@ -314,8 +314,10 @@ class KeyboardController(
             render()
             return
         }
-        val kana = _state.value.face == KeyboardFace.FlickKana || _state.value.face == KeyboardFace.QwertyKana
-        editor.commitText(if (kana && settings.fullWidthSpace) "　" else " ")
+        val state = _state.value
+        val kana = state.face == KeyboardFace.FlickKana || state.face == KeyboardFace.QwertyKana
+        // 記号を全角で打つ面では、記号の間の空白も全角にそろえる
+        editor.commitText(if (state.widensSymbols || kana && settings.fullWidthSpace) "　" else " ")
     }
 
     private fun enter() {
