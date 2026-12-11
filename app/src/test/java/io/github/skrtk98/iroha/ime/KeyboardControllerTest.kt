@@ -84,13 +84,43 @@ class KeyboardControllerTest {
     }
 
     @Test
-    fun hidingTheKeyboardInTheSameFieldRemembersTheLanguage() {
+    fun hidingTheKeyboardAloneRemembersTheLanguage() {
         controller.onStartInput(field(), restarting = false)
         controller.onAction(KeyAction.ToggleKanaAlphabet)
-        // フォーカスは欄に残したまま、キーボードだけ閉じる
+        // フォーカスは欄に残したまま、キーボードだけ閉じる。次の開始より前に覚えていること
         controller.onFinishInputView()
+        assertTrue(settings.startsInAlphabet)
+    }
+
+    @Test
+    fun finishingTheFieldAloneRemembersTheLanguage() {
         controller.onStartInput(field(), restarting = false)
+        controller.onAction(KeyAction.ToggleKanaAlphabet)
+        controller.onFinishInput()
+        assertTrue(settings.startsInAlphabet)
+    }
+
+    @Test
+    fun theMemorySurvivesANewController() {
+        controller.onStartInput(field(), restarting = false)
+        controller.onAction(KeyAction.ToggleKanaAlphabet)
+        close()
+        // IME の作り直し（端末の再起動など）を、同じ設定を読む新しい controller で模す
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val fresh = KeyboardController(scope, Settings(context), FakeEditor(), FakeHost(), ClipboardRepository(context, scope, settings), FakeVoice())
+        fresh.onStartInput(field(id = 2), restarting = false)
+        assertTrue(Faces.isAlphabet(fresh.state.value.textFace))
+    }
+
+    @Test
+    fun restartingTheSameFieldKeepsTheFaceTheUserChose() {
+        // パスワード欄は英字で始まる。日本語に切り替えた後、同じ欄の restartInput で英字に戻さない
+        val password = field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        controller.onStartInput(password, restarting = false)
         assertTrue(Faces.isAlphabet(textFace))
+        controller.onAction(KeyAction.ToggleKanaAlphabet)
+        controller.onStartInput(password, restarting = true)
+        assertFalse(Faces.isAlphabet(textFace))
     }
 
     @Test
@@ -113,13 +143,16 @@ class KeyboardControllerTest {
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
             InputType.TYPE_CLASS_NUMBER,
         )) {
-            controller.onStartInput(field(type), restarting = false)
-            controller.onAction(KeyAction.ToggleKanaAlphabet)
-            close()
-            assertFalse(type.toString(), settings.startsInAlphabet)
+            // 覚えている日英と逆の言語で閉じても、覚えた値は変わらない（両方の向きで確かめる）
+            for (remembered in listOf(true, false)) {
+                settings.startsInAlphabet = remembered
+                controller.onStartInput(field(type), restarting = false)
+                if (Faces.isAlphabet(textFace) == remembered) controller.onAction(KeyAction.ToggleKanaAlphabet)
+                assertEquals(!remembered, Faces.isAlphabet(textFace))
+                close()
+                assertEquals("$type $remembered", remembered, settings.startsInAlphabet)
+            }
         }
-        controller.onStartInput(field(), restarting = false)
-        assertFalse(Faces.isAlphabet(textFace))
     }
 
     @Test
