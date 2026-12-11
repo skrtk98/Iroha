@@ -18,5 +18,12 @@ object SymbolInput {
     /** 記号を全角で打つ面でのキーの印字。打つ文字は変えず、数字はそのまま、記号は全角で見せる。 */
     fun label(text: String): String = if (text.any { it in '0'..'9' }) text else Kana.toFullWidth(text)
 
+    /**
+     * 空白キーで入れる空白。日本語の面では「空白を全角にする」設定 [fullWidthSpace] に従う。
+     * 記号を全角で打つ面 ([widensSymbols]) では、記号と幅をそろえて全角にする。
+     */
+    fun space(widensSymbols: Boolean, kanaFace: Boolean, fullWidthSpace: Boolean): String =
+        if (widensSymbols || kanaFace && fullWidthSpace) "　" else " "
+
     private const val NUMBER_JOINERS = ".,:/-+*^%=<>~"
 }

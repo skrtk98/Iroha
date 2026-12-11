@@ -26,6 +26,14 @@ object InputFields {
             isText(inputType) && variationOf(inputType) in EMAIL_VARIATIONS ||
             imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII != 0
 
+    /** 種類から日英を決められない欄。閉じたときの日英を覚え、次にそういう欄を開いたときの始まりに使う。数字の欄は含めない。 */
+    fun remembersLanguage(inputType: Int, imeOptions: Int = 0): Boolean =
+        !startsInAlphabet(inputType, imeOptions) && !isNumeric(inputType)
+
+    /** 欄を英字の面で始めるか。種類で決まらなければ、覚えておいた日英 [rememberedAlphabet] に従う。 */
+    fun startsInAlphabet(inputType: Int, imeOptions: Int, rememberedAlphabet: Boolean): Boolean =
+        startsInAlphabet(inputType, imeOptions) || rememberedAlphabet
+
     /**
      * Enter キーで実行する欄の動作（検索・送信など）。null なら改行する。
      * 複数行の欄でも、アプリが動作を指定して改行を求めていなければ動作を優先する（Google アプリの検索欄など）。
