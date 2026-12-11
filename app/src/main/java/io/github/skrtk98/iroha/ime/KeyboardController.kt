@@ -128,10 +128,13 @@ class KeyboardController(
         val inputType = info?.inputType ?: 0
         textSelected = info != null && info.initialSelStart != info.initialSelEnd
         val isNumeric = InputFields.isNumeric(inputType)
-        val alphabetField = InputFields.startsInAlphabet(inputType, info?.imeOptions ?: 0)
+        val imeOptions = info?.imeOptions ?: 0
         // メールやパスワードの欄のように種類で決まらなければ、前回閉じたときの日英で始める
-        val textFace = Faces.text(settings.defaultLayout, alphabet = alphabetField || settings.startsInAlphabet)
-        remembersLanguage = !alphabetField && !isNumeric
+        val textFace = Faces.text(
+            settings.defaultLayout,
+            alphabet = InputFields.startsInAlphabet(inputType, imeOptions, rememberedAlphabet = settings.startsInAlphabet),
+        )
+        remembersLanguage = InputFields.remembersLanguage(inputType, imeOptions)
         // 数値欄は数字の打ちやすいテンキー（フリック）にする
         val face = if (isNumeric) KeyboardFace.FlickNumber else textFace
         // それ以外の欄は、日本語の面に切り替えればローマ字・かなを変換する
@@ -333,8 +336,7 @@ class KeyboardController(
         }
         val state = _state.value
         val kana = state.face == KeyboardFace.FlickKana || state.face == KeyboardFace.QwertyKana
-        // 記号を全角で打つ面では、記号の間の空白も全角にそろえる
-        editor.commitText(if (state.widensSymbols || kana && settings.fullWidthSpace) "　" else " ")
+        editor.commitText(SymbolInput.space(state.widensSymbols, kana, settings.fullWidthSpace))
     }
 
     private fun enter() {

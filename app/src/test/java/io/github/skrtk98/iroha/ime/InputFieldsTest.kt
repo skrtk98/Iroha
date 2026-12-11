@@ -43,11 +43,28 @@ class InputFieldsTest {
     }
 
     @Test
-    fun uriFieldsStartInJapanese() {
-        // Chrome のアドレスバー（URI・候補なし）
+    fun uriFieldsFollowTheRememberedLanguage() {
+        // Chrome のアドレスバー（URI・候補なし）は検索も兼ねるので、英字に決めない
         val omnibox = text or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         assertFalse(InputFields.startsInAlphabet(omnibox))
         assertFalse(InputFields.isPassword(omnibox))
+        assertTrue(InputFields.remembersLanguage(omnibox))
+        assertTrue(InputFields.startsInAlphabet(omnibox, 0, rememberedAlphabet = true))
+        assertFalse(InputFields.startsInAlphabet(omnibox, 0, rememberedAlphabet = false))
+    }
+
+    @Test
+    fun fieldsThatDecideTheLanguageIgnoreTheRememberedOne() {
+        val email = text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val password = text or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        for (field in listOf(email, password)) {
+            assertFalse(InputFields.remembersLanguage(field))
+            assertTrue(InputFields.startsInAlphabet(field, 0, rememberedAlphabet = false))
+        }
+        assertFalse(InputFields.remembersLanguage(text, EditorInfo.IME_FLAG_FORCE_ASCII))
+        assertTrue(InputFields.startsInAlphabet(text, EditorInfo.IME_FLAG_FORCE_ASCII, rememberedAlphabet = false))
+        // 数字の欄は数字の面で始まる。そこで日英を切り替えても覚えない
+        assertFalse(InputFields.remembersLanguage(InputType.TYPE_CLASS_NUMBER))
     }
 
     @Test
