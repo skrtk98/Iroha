@@ -27,6 +27,14 @@ dev/<機能>  →  dev/main  →  test/release  →  main（タグ vX.Y.Z）
 
 変換の精度を測るテストの詳細は [conversion.md](conversion.md#評価のしかた)。
 
+アプリの単体テストのうち、キーボードの制御（`KeyboardControllerTest`）は Robolectric で Android のクラスごと動かす。
+エミュレーターは要らず、入力欄の開始・終了やキー操作を IME サービスと同じ順で呼んで確かめる（画面の回転で欄が始め直される場合など）。
+
+- 初回の実行で、Robolectric が Android の実行環境（数百 MB）を Maven Central から取得する。2 回目からはキャッシュを使う。
+- Android の版は `app/src/test/resources/robolectric.properties` で 35 にしている。36 は JDK 21 が要り、ビルドの JDK 17 では動かないため。
+- 判定の規則（どの欄を英字で始めるか、空白を全角にするか）は、`InputFields` と `SymbolInput` の関数としてふつうの単体テストで確かめる。
+- 実機での最終確認は、引き続きリリース前にエミュレーターで行う。
+
 ## レビュー
 
 - 実装の後に、別系統のモデル（Codex）で敵対的レビューを取る。指摘はそのまま受け入れず、再現や計測で確かめてから直す。
