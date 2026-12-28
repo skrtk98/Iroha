@@ -9,7 +9,8 @@ dev/<機能>  →  dev/main  →  test/release  →  main（タグ vX.Y.Z）
 - 機能ごとに `dev/<機能>` を切り、終わったら `--no-ff` で `dev/main` に入れる。
 - Concept.md では統合用のブランチを `dev` としていたが、Git では `dev` と `dev/*` を同時に作れないので `dev/main` にした。
 - `test/release` でクリーンビルド・テスト・lint を通してから `main` に入れる。リリースの詳細は [release.md](release.md)。
-- リモートに push するのは `main` とタグだけ。`dev/*` と `test/*` は手元にだけ置く。
+- リモートに push するのは `dev/main`、`main`、タグ。ほかの `dev/*` と `test/*` は手元にだけ置く。
+- GitHub のデフォルトブランチは `dev/main`。Issue に `agent:run` を付けると octocoder が `agent/issue-<番号>` で作業し、`dev/main` への PR を作る。`main` はリリースのときだけ更新する。
 
 ## コミット
 
