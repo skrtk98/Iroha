@@ -1,0 +1,6 @@
+{
+  "name": "Iroha",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  // The build looks for the mozc files in .mozc, which Git ignores.
+  "postCreateCommand": "[ -e .mozc ] || ln -s /opt/mozc .mozc"
+}
