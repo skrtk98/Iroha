@@ -104,5 +104,6 @@ fdroiddata のレシピで mozc を `srclibs` に指定し、`prebuild` で `src
 
 - fdroidserver と同じ環境（Docker イメージ）でビルドし、APK が一致するか確かめる。JDK や build-tools の版で変わることがある。
 - fdroiddata に出すメタデータ（レシピ、fastlane 形式の説明文と画面写真）を作る。レシピには mozc の `srclibs` を含める。
+  説明文の下書きは `fastlane/metadata/android/` にある（Google Play でも使う）。機能、権限、データの扱いを変えるときは合わせて見直す。
 - 言語モデルの元データ（ABEJA-CC-JA）の扱いを決める（上記）。
 - 署名の方式を決める（上記）。

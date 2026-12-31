@@ -1,0 +1,38 @@
+Iroha is a Japanese input method (keyboard) for Android that does not have the internet permission. Kana-kanji conversion runs on your device.
+
+Note: the app's settings and messages are in Japanese only.
+
+TYPING AND CONVERSION
+- Flick input and QWERTY (romaji) input. Choose a layout separately for Japanese/alphabet and for numbers/symbols
+- Predictions as you type, and kana-kanji conversion with adjustable segment boundaries
+- Alternative number formats (for example 三千円 and 3000円)
+- Candidates for single kanji, symbols, kaomoji and emoji
+- Suggestions for what comes next after you commit text (for example ありがとう → ございます)
+- Learns the candidates you pick, together with the preceding segment (can be turned off)
+- User dictionary, with import from and export to a file
+
+TOOLS
+- Clipboard history for text and images, with pin and delete
+- Cursor mode: move, select, copy, cut and paste
+- Voice input (Japanese)
+- Adjustable keyboard height, optional key borders, and an optional number row on QWERTY
+
+PERMISSIONS AND NETWORK
+- The only permission it asks you for is the microphone. It is used only for voice input, and everything else works without it
+- Without the internet permission, Iroha does not send what you type, your voice or your clipboard to any external server
+- No ads and no usage analytics
+
+ABOUT VOICE INPUT
+Voice input works only on devices running Android 12 or later that support on-device speech recognition. You may need to download the Japanese recognition data. Your voice is passed to the on-device recognition service; how that service handles it is governed by its provider's terms and privacy policy.
+
+STORED DATA
+- Learned words, the user dictionary, settings and clipboard history are stored in the app's private storage
+- Learning is on by default. Input in password fields is not learned. In all other fields it learns even if the app or browser asks keyboards not to (such as incognito mode). Turn it off in the settings if you do not want this
+- Clipboard history is on by default. While Iroha is your current keyboard, it also records what you copy in other apps. Content marked as sensitive by the source app is not recorded, but unmarked copies are, even if they are passwords
+- Automatic cloud backup is disabled. On some devices, data may be moved by a device-to-device transfer when you switch phones
+- Pasted content is passed to the app you are typing in. Exporting the user dictionary creates a file in the location you choose, including cloud storage
+
+REQUIREMENTS
+Android 8.0 or later
+
+Iroha is open source under the Apache License 2.0.
