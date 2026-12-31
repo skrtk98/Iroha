@@ -12,8 +12,10 @@ v0.2.0 で確立し、v0.3.0 で補足した手順。
    - `./gradlew :app:assembleRelease -Piroha.signing.file=<signing.properties の絶対パス>`
    - `apksigner verify --print-certs` で証明書の SHA-256 が `73:0B:B1:3F:…:E6:FA` であること、
      APK の `META-INF/version-control-info.textproto` の revision がタグのコミットであることを確かめる。
-4. `git push origin main vX.Y.Z`（`dev/main` は普段から push している）。
-5. **GitHub Release を作る。** タグの push だけではダウンロードできない。
+4. **実機で確かめる。** 3 でビルドした APK を [release-checklist.md](release-checklist.md) の項目で確かめ、結果をリリース用の Issue に残す。
+   直すものがあれば、push する前に直し、タグを付け直して 3 からやり直す。
+5. `git push origin main vX.Y.Z`（`dev/main` は普段から push している）。
+6. **GitHub Release を作る。** タグの push だけではダウンロードできない。
    `gh release create vX.Y.Z iroha-X.Y.Z.apk --title "Iroha X.Y.Z" --notes-file <ノート> --verify-tag`
    公開後にダウンロードし直し、SHA-256 がノートの値と一致することを確かめる。
 
