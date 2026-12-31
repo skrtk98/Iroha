@@ -37,6 +37,14 @@ dev/<機能>  →  dev/main  →  test/release  →  main（タグ vX.Y.Z）
 - 判定の規則（どの欄を英字で始めるか、空白を全角にするか）は、`InputFields` と `SymbolInput` の関数としてふつうの単体テストで確かめる。
 - 実機での最終確認は、引き続きリリース前にエミュレーターで行う。
 
+### CI
+
+`.github/workflows/ci.yml` が、`main` への push、`v*` のタグ、PR で、上の表のテストと lint、`:app:assembleRelease` を回す。Actions の画面から手動でも動かせる。
+
+- APK は未署名でビルドできることだけを確かめ、保存しない。署名と配布は手元で行う（[release.md](release.md)）。鍵と `signing.properties` は GitHub に置かない。
+- Gradle の依存、mozc のファイル、Robolectric の実行環境はキャッシュする。テストの結果は使い回さない。
+- 失敗したときは、テストと lint のレポートを実行結果の Artifacts に 7 日間残す。
+
 ## レビュー
 
 - 実装の後に、別系統のモデル（Codex）で敵対的レビューを取る。指摘はそのまま受け入れず、再現や計測で確かめてから直す。
