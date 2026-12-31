@@ -82,6 +82,14 @@ kotlin {
     jvmToolchain(17)
 }
 
+// ストアの説明文の文字数を単体テストで確かめる
+tasks.withType<Test>().configureEach {
+    val storeListing = rootProject.layout.projectDirectory.dir("fastlane/metadata/android")
+    // 説明文だけを変えたときも、テストを流し直す
+    inputs.dir(storeListing).withPropertyName("storeListing").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("iroha.storeListingDir", storeListing.asFile.absolutePath)
+}
+
 // engine モジュールが生成した iroha.dic を assets に入れる
 val dictionary = configurations.dependencyScope("dictionary")
 val resolvableDictionary = configurations.resolvable("dictionaryFiles") { extendsFrom(dictionary.get()) }
