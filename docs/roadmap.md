@@ -5,6 +5,7 @@
 ## 決めていただくこと
 
 - **F-Droid の署名**：3 つの経路を同じ署名にそろえる（再現可能ビルドが前提）か、F-Droid 自身の鍵で署名させるか（[distribution.md](distribution.md)）。
+- **言語モデルの元データ ABEJA-CC-JA を使い続けるか**：Common Crawl Terms of Use は自由なライセンスではなく、F-Droid の審査で指摘されうる（[distribution.md](distribution.md#f-droid-の審査で問題になりそうな点2026-12-31-に確認)）。
 - **日本語版 Wikipedia を学習に使うか**：CC BY-SA の義務が学習させたモデルに及ぶかがはっきりしない（[conversion.md](conversion.md#コーパス)）。
 - **鍵の運用**：アプリ署名鍵とアップロード鍵のパスワードを分ける（アップロード鍵の作り直しをすすめている）、鍵のバックアップを 2 か所以上に取る。
 

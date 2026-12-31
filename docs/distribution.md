@@ -73,10 +73,36 @@ F-Droid で私たちの署名を使うには、同じソースから同じ APK �
 - v0.2.0 では、版を上げるコミットの前の作業ツリーでビルドしたため、APK の `META-INF/version-control-info.textproto` に
   別のコミットが入り、タグからの再ビルドと一致しなかった。タグからビルドし直した APK に差し替えた（差し替え前のダウンロード数は 0）。
 
+## F-Droid の審査で問題になりそうな点（2026-12-31 に確認）
+
+fdroidserver 2.4.6 のソーススキャナー（`scanner.scan_source`。内蔵の定義のまま）をこのリポジトリにかけ、
+掲載基準（[Inclusion Policy](https://f-droid.org/docs/Inclusion_Policy/)）は検索で分かる範囲で調べた。
+基準の原文の確認と、F-Droid への問い合わせはしていない。
+
+| 点 | 判断 |
+|---|---|
+| foojay の JDK 自動取得プラグイン（`settings.gradle.kts`） | スキャナーが問題として検出したので外した。ビルドする環境に JDK 17 を用意する |
+| `gradlew`、`gradlew.bat`、`gradle-wrapper.jar` | スキャナーがビルド前に取り除くだけで、問題には数えない |
+| mozc の辞書をビルド中に GitHub から取得 | レシピ側で対応できる（下記）。リポジトリは変えず、サブモジュールにもしない |
+| 生成済みの `iroha.lm` をリポジトリに置く | スキャナーは検出しない。元データのライセンスに懸念が残る（下記） |
+
+**mozc の辞書**：`BuildDictionary` は、`.mozc/<MOZC_COMMIT>/` にファイルがあれば取得せず、SHA-256 の照合だけをする。
+fdroiddata のレシピで mozc を `srclibs` に指定し、`prebuild` で `src/data` の中身をそこへコピーすれば、ビルド中の取得はなくなる。
+サブモジュールと違い、大きな mozc のリポジトリを利用者や開発者の clone に持ち込まない。
+`.mozc` にファイルを先に置いた新しい clone で `assembleRelease` が取得なしで通ることは確かめた。`srclibs` を使うレシピそのものは試していない。
+
+**言語モデル**：テキストの元データから `engine` のツールで作ったもので、実行コードではない。ただし次の 2 点は審査で指摘されうる。
+
+- 元データの ABEJA-CC-JA は Common Crawl Terms of Use の下にあり、自由なライセンスではない。
+  この利用条件が派生した統計にどう及ぶかは確かめられていない。非自由と判断されると、Anti-Feature（NonFreeAssets）が付くか、
+  掲載を断られる可能性がある。避けるには ABEJA-CC-JA を使わずに作り直すことになり、変換の精度が下がる
+  （`corpus.txt` だけのモデルとの比較は [engine/lm/README.md](../engine/lm/README.md)）。
+- 今の `iroha.lm` は元データから作り直せない（[再現可能ビルド](#再現可能ビルド)）。コーパスを GitHub Releases に保存しても、
+  意味があるのは次にモデルを作り直すときから。
+
 ## F-Droid で残っている作業
 
 - fdroidserver と同じ環境（Docker イメージ）でビルドし、APK が一致するか確かめる。JDK や build-tools の版で変わることがある。
-- fdroiddata に出すメタデータ（レシピ、fastlane 形式の説明文と画面写真）を作る。
-- 辞書の元データをビルド中に GitHub から取得していることと、生成済みの言語モデル（`engine/lm/iroha.lm`）をリポジトリに置いていることが、
-  審査で問題にならないか確かめる。問題になるなら、mozc をサブモジュールにするなどを検討する。
+- fdroiddata に出すメタデータ（レシピ、fastlane 形式の説明文と画面写真）を作る。レシピには mozc の `srclibs` を含める。
+- 言語モデルの元データ（ABEJA-CC-JA）の扱いを決める（上記）。
 - 署名の方式を決める（上記）。
